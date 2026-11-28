@@ -5,6 +5,19 @@ import org.gradle.api.tasks.testing.TestResult
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+// O Firebase só é ligado quando existe app/google-services.json (baixado do seu projeto no console do Firebase).
+// Sem o arquivo, o app compila normalmente e guarda os mutirões no banco local (Room) ou na API.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
+// Room: o esquema de cada versão do banco é exportado para app/schemas e versionado no Git.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 android {
@@ -36,6 +49,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     testOptions {
         unitTests.all { teste ->
@@ -73,7 +87,31 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Injeção de dependência (Hilt)
+    implementation(libs.hilt.android)
+    implementation(libs.androidx.hilt.viewmodel.compose)
+    ksp(libs.hilt.compiler)
+    // Persistência local: Room (banco) e DataStore (sessão do login)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    // API REST: Retrofit sobre OkHttp, com log das chamadas
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
+    implementation(libs.okhttp)
+    implementation(libs.okhttp.logging)
+    // Persistência remota: Firebase Auth e Firestore (ativos só com google-services.json)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
+
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

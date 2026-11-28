@@ -17,3 +17,9 @@ local.properties
 
 # Cópia do banco puxada do emulador (só para apresentação)
 /hemare-banco.db
+
+# Configuração do seu projeto Firebase (cada pessoa baixa a sua no console)
+app/google-services.json
+
+# Arquivo temporário do Word/PowerPoint aberto
+~$*

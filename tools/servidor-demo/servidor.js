@@ -1,6 +1,7 @@
 // Servidor de DEMONSTRAÇÃO do Hemare Mobile.
 // NÃO é o backend do site: só devolve, no mesmo formato do docs/API.md, as rotas públicas que o app usa
-// (/saude, /locais, /hospital/estoque-publico, /noticias/feed e /auth/login). Serve para mostrar a integração
+// (/saude, /locais, /hospital/estoque-publico, /noticias/feed, /auth/login) e um CRUD de mutirões protegido
+// por token (GET, POST, PUT e DELETE), guardado só em memória. Serve para mostrar a integração
 // do app com uma API HTTP/JSON sem precisar de PostgreSQL. Sem dependências: node servidor.js [porta]
 const http = require('http');
 
@@ -32,6 +33,93 @@ const CATEGORIAS = [
     { id: 'campanhas', rotulo: 'Campanhas' }, { id: 'orgaos', rotulo: 'Órgãos, medula e leite' }, { id: 'saude', rotulo: 'Saúde' }
 ];
 
+// Contas fictícias do app (as mesmas dos dados de exemplo), mais a conta de teste do servidor.
+const CONTAS = {
+    'demo@hemare.com': { senha: 'demo12345', nome: 'Conta de Demonstração', tipo: 'doador' },
+    'doador@hemare.com': { senha: 'doador123', nome: 'Maria (demonstração)', tipo: 'doador' }
+};
+const TOKENS = new Map(); // token -> e-mail
+const mutiroes = [];      // { id, dono, nome, descricao, criadoEm }
+const convidados = [];    // { id, dono, mutiraoId, nome, observacao, doou, criadoEm }
+let proximoId = 1;
+
+function lerCorpo(req, pronto) {
+    let corpo = '';
+    req.on('data', (d) => { corpo += d; if (corpo.length > 10000) req.destroy(); });
+    req.on('end', () => {
+        let dados = {};
+        try { dados = JSON.parse(corpo || '{}'); } catch (e) { /* corpo inválido */ }
+        pronto(dados || {});
+    });
+}
+
+const publico = ({ dono, ...resto }) => resto; // o dono não precisa voltar na resposta
+
+/** Rotas de mutirões e convidados. Devolve true se tratou o pedido. */
+function crudDeMutiroes(req, res, rota) {
+    const lista = rota.match(/^\/mutiroes$/);
+    const um = rota.match(/^\/mutiroes\/([^/]+)$/);
+    const doMutirao = rota.match(/^\/mutiroes\/([^/]+)\/convidados$/);
+    const convidado = rota.match(/^\/convidados\/([^/]+)$/);
+    if (!lista && !um && !doMutirao && !convidado) return false;
+
+    const dono = TOKENS.get((req.headers.authorization || '').replace(/^Bearer /, ''));
+    if (!dono) { json(res, 401, { erro: 'Sessão da API inválida. Saia e entre de novo.' }); return true; }
+    const meu = (itens, id) => itens.find((i) => i.id === id && i.dono === dono);
+    const naoAchou = () => json(res, 404, { erro: 'Registro não encontrado no servidor.' });
+
+    if (lista && req.method === 'GET') {
+        json(res, 200, mutiroes.filter((m) => m.dono === dono).reverse().map(publico));
+    } else if (lista && req.method === 'POST') {
+        lerCorpo(req, (d) => {
+            if (!String(d.nome || '').trim()) return json(res, 400, { erro: 'Informe o nome do mutirão.' });
+            const novo = { id: String(proximoId++), dono, nome: d.nome, descricao: d.descricao || '', criadoEm: Date.now() };
+            mutiroes.push(novo);
+            json(res, 201, publico(novo));
+        });
+    } else if (um && req.method === 'PUT') {
+        lerCorpo(req, (d) => {
+            const m = meu(mutiroes, um[1]);
+            if (!m) return naoAchou();
+            Object.assign(m, { nome: d.nome, descricao: d.descricao || '' });
+            json(res, 200, publico(m));
+        });
+    } else if (um && req.method === 'DELETE') {
+        const m = meu(mutiroes, um[1]);
+        if (!m) { naoAchou(); return true; }
+        mutiroes.splice(mutiroes.indexOf(m), 1);
+        for (let i = convidados.length - 1; i >= 0; i--) if (convidados[i].mutiraoId === m.id) convidados.splice(i, 1);
+        json(res, 200, {});
+    } else if (doMutirao && req.method === 'GET') {
+        json(res, 200, convidados.filter((c) => c.dono === dono && c.mutiraoId === doMutirao[1]).reverse().map(publico));
+    } else if (doMutirao && req.method === 'POST') {
+        lerCorpo(req, (d) => {
+            if (!meu(mutiroes, doMutirao[1])) return naoAchou();
+            const novo = {
+                id: String(proximoId++), dono, mutiraoId: doMutirao[1], nome: d.nome,
+                observacao: d.observacao || '', doou: !!d.doou, criadoEm: Date.now()
+            };
+            convidados.push(novo);
+            json(res, 201, publico(novo));
+        });
+    } else if (convidado && req.method === 'PUT') {
+        lerCorpo(req, (d) => {
+            const c = meu(convidados, convidado[1]);
+            if (!c) return naoAchou();
+            Object.assign(c, { nome: d.nome, observacao: d.observacao || '', doou: !!d.doou });
+            json(res, 200, publico(c));
+        });
+    } else if (convidado && req.method === 'DELETE') {
+        const c = meu(convidados, convidado[1]);
+        if (!c) { naoAchou(); return true; }
+        convidados.splice(convidados.indexOf(c), 1);
+        json(res, 200, {});
+    } else {
+        json(res, 405, { erro: 'Método não permitido nesta rota.' });
+    }
+    return true;
+}
+
 function json(res, codigo, corpo) {
     res.writeHead(codigo, { 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify(corpo));
@@ -54,21 +142,19 @@ const servidor = http.createServer((req, res) => {
         });
     }
     if (req.method === 'POST' && rota === '/auth/login') {
-        let corpo = '';
-        req.on('data', (d) => { corpo += d; });
-        req.on('end', () => {
-            let dados = {};
-            try { dados = JSON.parse(corpo || '{}'); } catch (e) { /* corpo inválido */ }
-            if (dados.email === 'demo@hemare.com' && dados.senha === 'demo12345') {
-                return json(res, 200, {
-                    mensagem: 'Login realizado!', token: 'token-de-demonstracao', expiraEm: h(-24),
-                    usuario: { id: 1, nome: 'Conta de Demonstração', email: 'demo@hemare.com', tipo: 'doador' }
-                });
-            }
-            return json(res, 401, { erro: 'E-mail ou senha incorretos.' });
+        lerCorpo(req, (dados) => {
+            const conta = CONTAS[dados.email];
+            if (!conta || conta.senha !== dados.senha) return json(res, 401, { erro: 'E-mail ou senha incorretos.' });
+            const token = require('crypto').randomBytes(24).toString('hex');
+            TOKENS.set(token, dados.email);
+            json(res, 200, {
+                mensagem: 'Login realizado!', token, expiraEm: h(-1),
+                usuario: { id: 1, nome: conta.nome, email: dados.email, tipo: conta.tipo }
+            });
         });
         return;
     }
+    if (crudDeMutiroes(req, res, rota)) return;
     return json(res, 404, { erro: 'Rota não existe neste servidor de demonstração.' });
 });
 

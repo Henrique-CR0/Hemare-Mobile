@@ -22,9 +22,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -289,14 +291,19 @@ fun SubAbas(abas: List<Pair<String, String>>, atual: String, aoTrocar: (String) 
 
 @Composable
 fun CaixaMarcar(texto: String, marcado: Boolean, aoMudar: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // A linha inteira marca e desmarca (alvo de toque maior; o leitor de tela anuncia texto e estado juntos).
+    Row(
+        modifier = modifier.fillMaxWidth().toggleable(value = marcado, role = Role.Checkbox, onValueChange = aoMudar)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Checkbox(
-            checked = marcado, onCheckedChange = aoMudar,
+            checked = marcado, onCheckedChange = null,
             colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.primary, checkmarkColor = MaterialTheme.colorScheme.onPrimary)
         )
         Text(
             texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(end = 8.dp)
+            modifier = Modifier.padding(start = 12.dp, end = 8.dp)
         )
     }
 }

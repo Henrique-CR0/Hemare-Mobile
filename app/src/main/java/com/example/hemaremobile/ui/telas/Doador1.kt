@@ -237,6 +237,7 @@ fun AreaDoadorScreen(store: HemareStore, navegar: (String) -> Unit) {
         bloco {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ItemDeLista("📅", "Agendar doação", "Escolha o hospital, o dia e o horário.") { navegar(Rotas.AGENDAR) }
+                ItemDeLista("👥", "Meus mutirões", "Chame um grupo para doar junto e acompanhe quem já doou.") { navegar(Rotas.MUTIROES) }
                 ItemDeLista("🩸", "Minhas doações", "Quantas vezes você doou, quando fica apto de novo e seus agendamentos.") { navegar(Rotas.MINHAS_DOACOES) }
                 ItemDeLista("👤", "Meu perfil", "Foto, dados pessoais, privacidade e sua carteirinha.") { navegar(Rotas.MEU_PERFIL) }
                 ItemDeLista("🩺", "Posso doar hoje?", "Faça a triagem rápida e veja se está apto.") { navegar(Rotas.TRIAGEM) }

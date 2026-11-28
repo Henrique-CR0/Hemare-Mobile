@@ -135,6 +135,7 @@ fun InicioScreen(estado: Estado, navegar: (String) -> Unit) {
                 Cartao { Titulo("💛 Vire um herói"); Espaco(4); Paragrafo("Acompanhe suas doações, ganhe emblemas e inspire mais gente a doar.", suave = true) }
             }
         }
+        bloco { BotaoVazado("Sobre o app", { navegar(Rotas.SOBRE) }) }
     }
 }
 

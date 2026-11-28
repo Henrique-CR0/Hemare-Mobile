@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Cada pessoa só lê e grava os próprios mutirões e convidados (campo userId = uid do Firebase Auth).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function meu() {
+      return request.auth != null && resource.data.userId == request.auth.uid;
+    }
+
+    function vaiSerMeu() {
+      return request.auth != null && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /mutiroes/{id} {
+      allow read, delete: if meu();
+      allow create: if vaiSerMeu();
+      allow update: if meu() && vaiSerMeu();
+    }
+
+    match /convidados/{id} {
+      allow read, delete: if meu();
+      allow create: if vaiSerMeu();
+      allow update: if meu() && vaiSerMeu();
+    }
+  }
+}

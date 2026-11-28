@@ -12,15 +12,18 @@ import com.example.hemaremobile.data.AgendamentoReg
 import com.example.hemaremobile.data.Seed
 import com.example.hemaremobile.data.TipoConta
 import com.example.hemaremobile.data.Vaga
-import com.example.hemaremobile.data.api.Conversores
+import com.example.hemaremobile.data.api.ApiHemare
+import com.example.hemaremobile.data.api.EstoqueDto
+import com.example.hemaremobile.data.api.LocalDto
+import com.example.hemaremobile.data.api.NoticiaDto
+import com.example.hemaremobile.data.api.toDomain
+import com.google.gson.Gson
 import com.example.hemaremobile.data.local.BancoHemare
 import com.example.hemaremobile.data.verificarCadeia
 import com.example.hemaremobile.domain.Datas
 import com.example.hemaremobile.services.AgendadorLembretes
 import com.example.hemaremobile.services.LembreteReceiver
 import com.example.hemaremobile.services.Notificacoes
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -32,7 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Testes de integração no aparelho: usam o Android de verdade (SQLite, org.json, AlarmManager e notificações).
+ * Testes de integração no aparelho: usam o Android de verdade (SQLite, Gson, AlarmManager e notificações).
  * Cada banco de teste tem nome próprio, então não mexem nos dados do app.
  */
 @RunWith(AndroidJUnit4::class)
@@ -159,32 +162,35 @@ class IntegracaoNoAparelhoTest {
 
     // ---------------------------------------------------------------- API (leitura das respostas)
     @Test fun conversoresLeemOFormatoDaApiDoSite() {
-        val locais = Conversores.locais(
-            JSONArray("""[{"id":1,"nome":"Hemope","cidade":"Recife","estado":"PE","endereco":"Rua A, 100","telefone":null,"tipo":"hemocentro"}]""")
-        )
-        assertEquals("Hemope", locais.single().nome)
-        assertNull(locais.single().telefone)
+        val gson = Gson()
+        val local = gson.fromJson(
+            """{"id":1,"nome":"Hemope","cidade":"Recife","estado":"PE","endereco":"Rua A, 100","telefone":null,"tipo":"hemocentro"}""",
+            LocalDto::class.java
+        ).toDomain()
+        assertEquals("Hemope", local.nome)
+        assertNull(local.telefone)
 
-        val estoque = Conversores.estoque(
-            JSONArray("""[{"hospital":"Hospital X","cidade":"Natal","estado":"RN","tipo_sanguineo":"O-","nivel":"critico","atualizado_em":"2026-10-30T10:00:00.000Z"}]""")
-        )
-        assertEquals("O-", estoque.single().tipo)
-        assertEquals("critico", estoque.single().nivel)
+        val estoque = gson.fromJson(
+            """{"hospital":"Hospital X","cidade":"Natal","estado":"RN","tipo_sanguineo":"O-","nivel":"critico","atualizado_em":"2026-10-30T10:00:00.000Z"}""",
+            EstoqueDto::class.java
+        ).toDomain()
+        assertEquals("O-", estoque.tipo)
+        assertEquals("critico", estoque.nivel)
 
-        val noticias = Conversores.noticias(
-            JSONObject("""{"itens":[{"id":7,"titulo":"Hemocentro precisa de doadores de sangue","resumo":"Estoque baixo","fonte":"Agência","url":"https://exemplo.gov.br/a","imagem":null,"categoria":"estoque","uf":"PE","publicadaEm":"2026-10-30T12:00:00.000Z"}]}""").getJSONArray("itens"),
-            1
-        )
-        assertEquals("estoque", noticias.single().categoria)
-        assertEquals("PE", noticias.single().uf)
-        assertNull(noticias.single().imagem)
-        assertTrue(noticias.single().publicadaEm > 0)
+        val noticia = gson.fromJson(
+            """{"id":7,"titulo":"Hemocentro precisa de doadores de sangue","resumo":"Estoque baixo","fonte":"Agência","url":"https://exemplo.gov.br/a","imagem":null,"categoria":"estoque","uf":"PE","publicadaEm":"2026-10-30T12:00:00.000Z"}""",
+            NoticiaDto::class.java
+        ).toDomain(1)
+        assertEquals("estoque", noticia.categoria)
+        assertEquals("PE", noticia.uf)
+        assertNull(noticia.imagem)
+        assertTrue(noticia.publicadaEm > 0)
     }
 
     @Test fun erroDaApiViraFraseParaAPessoa() {
-        assertEquals("Token inválido", Conversores.mensagemDeErro(401, """{"erro":"Token inválido"}"""))
-        assertTrue(Conversores.mensagemDeErro(401, "<html>isto não é json</html>").contains("Sessão expirada"))
-        assertTrue(Conversores.mensagemDeErro(500, "").contains("500"))
+        assertEquals("Token inválido", ApiHemare.mensagemDeErro(401, """{"erro":"Token inválido"}"""))
+        assertTrue(ApiHemare.mensagemDeErro(401, "<html>isto não é json</html>").contains("Sessão expirada"))
+        assertTrue(ApiHemare.mensagemDeErro(500, "").contains("500"))
     }
 
     // ---------------------------------------------------------------- serviços do Android

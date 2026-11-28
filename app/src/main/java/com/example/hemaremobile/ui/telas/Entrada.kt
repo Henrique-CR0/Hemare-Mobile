@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.hemaremobile.data.HemareStore
 import com.example.hemaremobile.data.TipoConta
+import com.example.hemaremobile.presentation.auth.AuthViewModel
 import com.example.hemaremobile.domain.Auth
 import com.example.hemaremobile.domain.Documentos
 import com.example.hemaremobile.domain.Estados
@@ -114,24 +116,34 @@ fun ContaVisitanteScreen(aoEntrar: () -> Unit, aoCadastro: () -> Unit, aoCadastr
 
 @Composable
 fun LoginScreen(
-    store: HemareStore, destino: String?, aoEntrou: (String?) -> Unit, aoCadastro: () -> Unit, aoCadastroHospital: () -> Unit, aoRecuperar: () -> Unit
+    auth: AuthViewModel, destino: String?, antesDeEntrar: () -> Unit, aoFalhar: () -> Unit,
+    aoCadastro: () -> Unit, aoCadastroHospital: () -> Unit, aoRecuperar: () -> Unit
 ) {
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
-    var mensagem by remember { mutableStateOf("") }
+    val estadoAuth by auth.estado.collectAsState()
+    val preenchido = email.isNotBlank() && senha.isNotEmpty()
+
+    LaunchedEffect(Unit) { auth.limparErro() }
 
     fun tentar() {
-        val r = store.entrar(email, senha)
-        if (r.ok) aoEntrou(destino) else mensagem = r.texto
+        if (!preenchido || estadoAuth.carregando) return
+        antesDeEntrar() // o destino precisa estar guardado antes de a navegação trocar de perfil
+        auth.entrar(email, senha) { ok -> if (!ok) aoFalhar() }
     }
 
     TelaLista("Entrar no Hemare", rodape = {
-        Botao("Entrar", { tentar() })
-        Mensagem(mensagem)
+        // só habilita quando os dois campos estão preenchidos
+        Botao(if (estadoAuth.carregando) "Entrando..." else "Entrar", { tentar() }, habilitado = preenchido && !estadoAuth.carregando)
+        Mensagem(if (estadoAuth.erro.isNotBlank()) "❌ ${estadoAuth.erro}" else "")
     }) {
         bloco {
             Text("🩸", fontSize = 44.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Paragrafo("Bem-vindo(a) de volta! Acesse sua conta.", suave = true, centro = true)
+            if (estadoAuth.aviso.isNotBlank()) {
+                Espaco(8)
+                Aviso("⏳ ${estadoAuth.aviso}")
+            }
             Espaco(16)
             Campo(email, { email = it }, "Email", teclado = KeyboardType.Email)
             Espaco(8)
@@ -148,7 +160,7 @@ fun LoginScreen(
 }
 
 @Composable
-fun CadastroScreen(store: HemareStore, destino: String?, convite: String?, aoCriada: () -> Unit, aoLogin: () -> Unit) {
+fun CadastroScreen(auth: AuthViewModel, destino: String?, convite: String?, aoCriada: () -> Unit, aoLogin: () -> Unit) {
     var nome by remember { mutableStateOf("") }
     var avisoNome by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -171,9 +183,10 @@ fun CadastroScreen(store: HemareStore, destino: String?, convite: String?, aoCri
             if (nome.isBlank() || email.isBlank() || senha.isBlank()) { mensagem = "❌ Preencha todos os campos."; return@Botao }
             if (!emailValido) { mensagem = "❌ Digite um email válido (ex: nome@email.com)."; return@Botao }
             if (senha.length < 8) { mensagem = "❌ A senha deve ter pelo menos 8 caracteres."; return@Botao }
-            val r = store.cadastrarDoador(nome, email, senha, codigoConvite.ifBlank { null })
-            mensagem = if (r.ok) "✅ Conta criada! Redirecionando para o login..." else r.texto
-            if (r.ok) criada = true
+            auth.cadastrar(nome, email, senha, codigoConvite) { erro ->
+                mensagem = if (erro == null) "✅ Conta criada! Redirecionando para o login..." else "❌ $erro"
+                if (erro == null) criada = true
+            }
         })
         Mensagem(mensagem)
     }) {

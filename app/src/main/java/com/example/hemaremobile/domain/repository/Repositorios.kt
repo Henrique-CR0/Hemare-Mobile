@@ -1,0 +1,40 @@
+package com.example.hemaremobile.domain.repository
+
+import com.example.hemaremobile.core.AppResult
+import com.example.hemaremobile.domain.model.Convidado
+import com.example.hemaremobile.domain.model.Mutirao
+import com.example.hemaremobile.domain.model.SessaoUsuario
+import kotlinx.coroutines.flow.Flow
+
+/** Contrato do login. O domínio não sabe se a conta está no aparelho, na API ou no Firebase. */
+interface AuthRepository {
+    /** Id de quem está logado no app agora (null = visitante). */
+    val usuarioAtualId: Flow<Int?>
+
+    suspend fun autenticar(email: String, senha: String): AppResult<SessaoUsuario>
+    suspend fun cadastrarDoador(nome: String, email: String, senha: String, convite: String?): AppResult<Unit>
+    suspend fun sessaoSalva(): SessaoUsuario?
+
+    /** Reativa no app a conta de uma sessão salva. Devolve false se a conta não existe mais. */
+    suspend fun restaurar(sessao: SessaoUsuario): Boolean
+
+    /** Mantém a sessão salva de acordo com quem está logado no app (ex.: hospital que entra ao se cadastrar). */
+    suspend fun sincronizarSessao()
+    suspend fun encerrar()
+}
+
+/** Contrato dos mutirões e convidados. Há três implementações: Room, API REST e Firestore. */
+interface MutiraoRepository {
+    /** De onde os dados estão vindo, para mostrar na tela. */
+    fun origem(): String
+
+    fun observarMutiroes(dono: String): Flow<AppResult<List<Mutirao>>>
+    suspend fun criarMutirao(mutirao: Mutirao): AppResult<Unit>
+    suspend fun atualizarMutirao(mutirao: Mutirao): AppResult<Unit>
+    suspend fun excluirMutirao(mutirao: Mutirao): AppResult<Unit>
+
+    fun observarConvidados(dono: String, mutiraoId: String): Flow<AppResult<List<Convidado>>>
+    suspend fun criarConvidado(convidado: Convidado): AppResult<Unit>
+    suspend fun atualizarConvidado(convidado: Convidado): AppResult<Unit>
+    suspend fun excluirConvidado(convidado: Convidado): AppResult<Unit>
+}

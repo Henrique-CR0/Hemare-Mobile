@@ -118,7 +118,7 @@ Para ver a notificação funcionando: **Configuração → Notificações → �
 
 ## Testes
 
-118 testes unitários e de integração (regras do domínio e a loja), todos passando:
+146 testes unitários e de integração (regras do domínio, loja, casos de uso, ViewModels, API e login), todos passando:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
@@ -126,7 +126,7 @@ $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\tmpjdk -Djava.io.tmpdir
 .\gradlew.bat --offline --no-daemon :app:testDebugUnitTest --rerun
 ```
 
-O `--rerun` obriga a rodar de novo (sem ele, se nada mudou, o Gradle pula os testes e mostra só "up-to-date"). O terminal lista cada teste como `PASSED` e termina com o total: `RESULTADO: SUCCESS - 118 testes, 118 passaram`.
+O `--rerun` obriga a rodar de novo (sem ele, se nada mudou, o Gradle pula os testes e mostra só "up-to-date"). O terminal lista cada teste como `PASSED` e termina com o total: `RESULTADO: SUCCESS - 146 testes, 146 passaram`.
 
 No Android Studio: botão direito em `app/src/test` → **Run Tests**. O **Status Report do desenvolvimento** está em [docs/STATUS.md](docs/STATUS.md).
 
@@ -172,3 +172,9 @@ $env:JAVA_TOOL_OPTIONS = "-Djdk.net.unixdomain.tmpdir=C:\tmpjdk -Djava.io.tmpdir
 
 - Henrique Carneiro Ribeiro
 - Lucas Pereira Vietiez
+
+## Requisitos das aulas
+
+MVVM com Clean Architecture, coroutines, Retrofit/OkHttp, login com auto-login (DataStore cifrado), Room, Hilt,
+Firestore (opcional) e o CRUD mestre-detalhe **Mutirões de doação**. O mapa completo, com o que está verificado e o que
+não está, fica em [docs/REQUISITOS_DAS_AULAS.md](docs/REQUISITOS_DAS_AULAS.md).

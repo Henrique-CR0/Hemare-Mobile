@@ -48,6 +48,9 @@ import com.example.hemaremobile.LocalVoltar
 import com.example.hemaremobile.data.Estado
 import com.example.hemaremobile.data.HemareStore
 import com.example.hemaremobile.data.TipoConta
+import com.example.hemaremobile.presentation.auth.AuthViewModel
+import com.example.hemaremobile.presentation.mutirao.ARGUMENTO_MUTIRAO
+import androidx.compose.material3.CircularProgressIndicator
 import com.example.hemaremobile.ui.DadosPortao
 import com.example.hemaremobile.ui.Portoes
 import com.example.hemaremobile.ui.Rotas
@@ -66,7 +69,7 @@ private fun abasDe(papel: TipoConta?): List<Aba> = when (papel) {
     null -> listOf(ABA_INICIO, ABA_LISTA, Aba(Rotas.CONTA, "Entrar", Icons.AutoMirrored.Filled.Login, ROTAS_CONTA_VISITANTE), ABA_CONFIG)
     TipoConta.DOADOR -> listOf(
         ABA_INICIO, ABA_LISTA,
-        Aba(Rotas.AREA_DOADOR, "Minha área", Icons.Filled.Person, setOf(Rotas.AREA_DOADOR, Rotas.MEU_PERFIL, Rotas.MINHAS_DOACOES, Rotas.COMPLETAR_PERFIL)),
+        Aba(Rotas.AREA_DOADOR, "Minha área", Icons.Filled.Person, setOf(Rotas.AREA_DOADOR, Rotas.MEU_PERFIL, Rotas.MINHAS_DOACOES, Rotas.COMPLETAR_PERFIL, Rotas.MUTIROES)),
         ABA_CONFIG
     )
     TipoConta.HOSPITAL -> listOf(
@@ -84,15 +87,19 @@ private fun base(rota: String?): String = rota?.substringBefore("?")?.substringB
  * Trocar de conta recria a navegação inteira (`key(papel)`), como o site faz ao entrar e sair.
  */
 @Composable
-fun HemareRaiz(configuracaoViewModel: ConfiguracaoViewModel, store: HemareStore) {
+fun HemareRaiz(configuracaoViewModel: ConfiguracaoViewModel, store: HemareStore, auth: AuthViewModel) {
     val estado by store.estado.collectAsState()
+    val sessao by auth.estado.collectAsState()
     val configuracao by configuracaoViewModel.uiState.collectAsState()
     var destinoPendente by remember { mutableStateOf<String?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        key(estado.papel) {
+        if (sessao.verificando) {
+            // auto-login: decide se há sessão válida antes de montar a navegação
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+        } else key(estado.papel) {
             AppDoPapel(
-                papel = estado.papel, store = store, configuracaoViewModel = configuracaoViewModel,
+                papel = estado.papel, store = store, configuracaoViewModel = configuracaoViewModel, auth = auth,
                 destinoPendente = destinoPendente, consumirDestino = { destinoPendente = null }, definirDestino = { destinoPendente = it }
             )
         }
@@ -104,7 +111,7 @@ fun HemareRaiz(configuracaoViewModel: ConfiguracaoViewModel, store: HemareStore)
 
 @Composable
 private fun AppDoPapel(
-    papel: TipoConta?, store: HemareStore, configuracaoViewModel: ConfiguracaoViewModel,
+    papel: TipoConta?, store: HemareStore, configuracaoViewModel: ConfiguracaoViewModel, auth: AuthViewModel,
     destinoPendente: String?, consumirDestino: () -> Unit, definirDestino: (String?) -> Unit
 ) {
     val estado by store.estado.collectAsState()
@@ -114,7 +121,8 @@ private fun AppDoPapel(
 
     /** Abas trocam a pilha inteira; as outras telas empilham por cima. */
     fun ir(rota: String) {
-        if (base(rota) in rotasDeAba) {
+        // os mutirões acendem a aba "Minha área", mas empilham (lista -> detalhe -> voltar)
+        if (base(rota) in rotasDeAba && base(rota) != Rotas.MUTIROES) {
             nav.navigate(rota) { popUpTo(Rotas.inicialDe(papel)) { inclusive = false }; launchSingleTop = true }
         } else {
             nav.navigate(rota) { launchSingleTop = true }
@@ -142,7 +150,7 @@ private fun AppDoPapel(
             composable(Rotas.INICIO) { InicioScreen(estado, ::ir) }
             composable(Rotas.LISTA) { ListaScreen(estado, ::ir) }
             composable(Rotas.CONFIGURACAO) {
-                ConfiguracaoScreen(configuracaoViewModel, store, estado, onSair = { store.sair() }, onEntrar = { ir(Rotas.CONTA) })
+                ConfiguracaoScreen(configuracaoViewModel, store, estado, onSair = { auth.sair() }, onEntrar = { ir(Rotas.CONTA) }, onInicio = { ir(Rotas.INICIO) })
             }
             composable(Rotas.LOCAIS) { LocaisScreen(estado) }
             composable(Rotas.ESTOQUE) { EstoqueScreen(estado, ::ir) }
@@ -176,6 +184,17 @@ private fun AppDoPapel(
             composable(Rotas.ADMIN) { Protegido(estado, nav, Rotas.ADMIN, setOf(TipoConta.ADMIN), Portoes.GENERICO) { AdminScreen(store, ::ir) } }
             composable(Rotas.ADMIN_STATUS) { Protegido(estado, nav, Rotas.ADMIN_STATUS, setOf(TipoConta.ADMIN), Portoes.GENERICO) { AdminStatusScreen(store, ::ir) } }
 
+            // ---- mutirões (mestre e detalhe) e sobre ----
+            composable(Rotas.SOBRE) { SobreScreen() }
+            composable(Rotas.MUTIROES) {
+                Protegido(estado, nav, Rotas.MUTIROES, setOf(TipoConta.DOADOR), Portoes.GENERICO) {
+                    MutiroesScreen(aoAbrir = { id -> ir(Rotas.mutirao(id)) })
+                }
+            }
+            composable(Rotas.MUTIRAO_DETALHE, listOf(navArgument(ARGUMENTO_MUTIRAO) { type = NavType.StringType })) {
+                Protegido(estado, nav, Rotas.MUTIROES, setOf(TipoConta.DOADOR), Portoes.GENERICO) { MutiraoDetalheScreen() }
+            }
+
             // ---- entrada (visitante) ----
             composable(Rotas.CONTA) {
                 ContaVisitanteScreen(
@@ -185,7 +204,7 @@ private fun AppDoPapel(
             composable(Rotas.LOGIN_COM_DESTINO, listOf(navArgument("destino") { type = NavType.StringType; nullable = true; defaultValue = null })) {
                 val destino = it.arguments?.getString("destino")
                 LoginScreen(
-                    store, destino, aoEntrou = { d -> entrou(d) },
+                    auth, destino, antesDeEntrar = { entrou(destino) }, aoFalhar = { definirDestino(null) },
                     aoCadastro = { ir(Rotas.cadastro(destino)) }, aoCadastroHospital = { ir(Rotas.CADASTRO_HOSPITAL) }, aoRecuperar = { ir(Rotas.RECUPERAR_SENHA) }
                 )
             }
@@ -198,8 +217,10 @@ private fun AppDoPapel(
             ) {
                 val destino = it.arguments?.getString("destino")
                 CadastroScreen(
-                    store, destino, it.arguments?.getString("ref"),
-                    aoCriada = { entrou(destino, Rotas.COMPLETAR_PERFIL) }, aoLogin = { ir(Rotas.login(destino)) }
+                    auth, destino, it.arguments?.getString("ref"),
+                    // depois de criar a conta, vai para o login; ao entrar, segue para completar o perfil
+                    aoCriada = { ir(Rotas.login(Rotas.destinoSeguro(destino, Rotas.COMPLETAR_PERFIL))) },
+                    aoLogin = { ir(Rotas.login(destino)) }
                 )
             }
             composable(Rotas.CADASTRO_HOSPITAL) {

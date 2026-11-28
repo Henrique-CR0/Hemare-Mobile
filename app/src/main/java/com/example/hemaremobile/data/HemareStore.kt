@@ -68,6 +68,13 @@ class HemareStore(
         repositorio?.let { gravar(it) }
     }
 
+    /** Grava sem esperar, em segundo plano (usado quando o app sai da frente). */
+    fun gravarAgora() {
+        val repo = repositorio ?: return
+        salvando?.cancel()
+        salvando = viewModelScope.launch(Dispatchers.IO) { gravar(repo); aoMudar?.let { avisar(it) } }
+    }
+
     /** Uma falha ao gravar (disco cheio, por exemplo) não pode derrubar o app: o estado em memória continua valendo. */
     private fun gravar(repo: RepositorioEstado) {
         try { repo.salvar(_estado.value) } catch (e: Exception) { /* tenta de novo na próxima mudança */ }

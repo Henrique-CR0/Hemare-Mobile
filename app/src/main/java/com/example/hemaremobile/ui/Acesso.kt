@@ -21,6 +21,8 @@ object Rotas {
     const val DIREITOS = "direitos"
     const val PLACAR = "placar"
     const val RADAR = "radar"
+    const val SOBRE = "sobre"
+    const val MUTIROES = "mutiroes"
 
     const val AREA_DOADOR = "area-doador"
     const val MEU_PERFIL = "meu-perfil"
@@ -40,6 +42,7 @@ object Rotas {
     val LOGIN_COM_DESTINO = "login?destino={destino}"
     val CADASTRO_COM_DESTINO = "cadastro?destino={destino}&ref={ref}"
     val CAMPANHA_COM_CODIGO = "campanha/{codigo}"
+    val MUTIRAO_DETALHE = "mutiroes/{mutiraoId}"
 
     fun login(destino: String? = null) = if (destino.isNullOrBlank()) LOGIN else "$LOGIN?destino=" + android.net.Uri.encode(destino)
     fun cadastro(destino: String? = null, ref: String? = null): String {
@@ -49,6 +52,7 @@ object Rotas {
         return if (partes.isEmpty()) CADASTRO else CADASTRO + "?" + partes.joinToString("&")
     }
     fun campanha(codigo: String) = "$CAMPANHA/$codigo"
+    fun mutirao(id: String) = "$MUTIROES/" + android.net.Uri.encode(id)
 
     /** Para onde cada tipo de conta vai ao entrar (frontend/src/regras/rotaInicial.js). */
     fun inicialDe(papel: TipoConta?): String = when (papel) {
@@ -126,18 +130,21 @@ fun menuDe(papel: TipoConta?): List<SecaoMenu> {
     val noticias = ItemMenu(Rotas.NOTICIAS, "📰", "Notícias", "Doação, campanhas e saúde")
     val clima = ItemMenu(Rotas.CLIMA, "🌦️", "Previsão do sangue", "O \"clima\" do estoque por cidade")
     val radar = ItemMenu(Rotas.RADAR, "🔮", "Radar de aptidão", "Quantos doadores ficam aptos em breve")
+    val mutiroes = ItemMenu(Rotas.MUTIROES, "👥", "Meus mutirões", "Chame um grupo para doar junto")
+    val sobre = ItemMenu(Rotas.SOBRE, "ℹ️", "Sobre", "O app e quem fez")
     val aprenda = SecaoMenu(
         "Aprenda",
         listOf(
             ItemMenu(Rotas.ORIENTACOES, "📖", "Guia da doação", "Antes, durante e depois"),
             ItemMenu(Rotas.MITOS, "💡", "Mitos e verdades", "Tire suas dúvidas"),
             ItemMenu(Rotas.DIREITOS, "⚖️", "Seus direitos", "O que a lei garante a quem doa"),
-            ItemMenu(Rotas.PLACAR, "🏙️", "Placar das cidades", "Quem mais doa sangue")
+            ItemMenu(Rotas.PLACAR, "🏙️", "Placar das cidades", "Quem mais doa sangue"),
+            sobre
         )
     )
     return when (papel) {
         TipoConta.DOADOR -> listOf(
-            SecaoMenu("Doar", listOf(agendar, ondeDoar, posso, apadrinhe)),
+            SecaoMenu("Doar", listOf(agendar, mutiroes, ondeDoar, posso, apadrinhe)),
             SecaoMenu("Acompanhe", listOf(estoque, noticias, clima)),
             aprenda
         )

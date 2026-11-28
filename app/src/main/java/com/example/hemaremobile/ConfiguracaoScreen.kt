@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,7 +52,8 @@ fun ConfiguracaoScreen(
     store: HemareStore,
     estado: Estado,
     onSair: () -> Unit,
-    onEntrar: () -> Unit
+    onEntrar: () -> Unit,
+    onInicio: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsState()
     val usuario = estado.usuario
@@ -159,10 +161,12 @@ fun ConfiguracaoScreen(
                 Espaco(8)
                 Text("Desenvolvido por", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 Espaco(6)
-                Desenvolvedor("Henrique Carneiro Ribeiro", "carneiro.ribeiro@novaroma.edu.br")
+                Desenvolvedor("Henrique Carneiro Ribeiro", stringResource(R.string.autor_henrique_email))
                 Espaco(6)
-                Desenvolvedor("Lucas Pereira Vietiez", "lucas.veietez@novaroma.edu.br")
+                Desenvolvedor("Lucas Pereira Vietiez", stringResource(R.string.autor_lucas_email))
             }
+            Espaco(12)
+            BotaoVazado("Voltar ao início", onInicio)
         }
     }
 }
