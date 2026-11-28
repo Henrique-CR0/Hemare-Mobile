@@ -84,6 +84,7 @@ Tema claro/escuro, alto contraste, tamanho do texto (A− / A+), Libras (botão 
 - **Ainda não validado:** o cliente da API nunca falou com um servidor real, e o banco não foi testado em aparelho. Veja os riscos em [docs/STATUS.md](docs/STATUS.md).
 - Conexões diretas da internet: notícias (RSS), CEP (ViaCEP), GPS, compartilhar/WhatsApp/ligar e abrir mapa (aplicativo externo).
 - Contas de teste: `doador@hemare.com` / `doador123` · `hospital@hemare.com` / `hospital123` · `pendente@hemare.com` / `hospital123` (hospital em análise) · `admin@hemare.com` / `admin1234`.
+- Lista completa de contas e códigos de demonstração: [docs/CONTAS.md](docs/CONTAS.md).
 
 ### Demonstrar a integração com a API (servidor de demonstração)
 
