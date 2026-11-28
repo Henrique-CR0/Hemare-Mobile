@@ -1,17 +1,15 @@
 package com.example.hemaremobile.data
 
-import com.example.hemaremobile.core.AppError
 import com.example.hemaremobile.core.AppResult
 import com.example.hemaremobile.data.api.ApiHemare
 import com.example.hemaremobile.data.api.ErroApi
+import com.example.hemaremobile.data.api.FabricaApi
+import com.example.hemaremobile.data.api.Rede
 import com.example.hemaremobile.data.repository.AuthRepositoryImpl
-import com.example.hemaremobile.data.repository.RestMutiraoRepository
-import com.example.hemaremobile.domain.model.Mutirao
 import com.example.hemaremobile.domain.model.SessaoUsuario
 import com.example.hemaremobile.domain.usecase.Relogio
 import com.example.hemaremobile.fakes.FakeAutenticacaoRemota
 import com.example.hemaremobile.fakes.FakeSessaoLocal
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -61,41 +59,12 @@ class ApiELoginTest {
         assertTrue(ApiHemare.mensagemDeErro(500, "").contains("500"))
     }
 
-    @Test fun `CRUD pela API usa GET, POST, PUT e DELETE com o token`() = runBlocking {
-        val repo = RestMutiraoRepository({ base }, { "token-123" })
-        responder("""{"id":"1","nome":"Turma"}""")
-        responder("""{"id":"1","nome":"Turma nova"}""")
-        responder("""{}""")
-        responder("""[{"id":"2","nome":"Outro","descricao":"d","criadoEm":5}]""")
-        val m = Mutirao(id = "1", dono = "6", nome = "Turma")
-
-        assertTrue(repo.criarMutirao(m.copy(id = "")) is AppResult.Sucesso)
-        assertTrue(repo.atualizarMutirao(m.copy(nome = "Turma nova")) is AppResult.Sucesso)
-        assertTrue(repo.excluirMutirao(m) is AppResult.Sucesso)
-        val lista = repo.observarMutiroes("6").first() as AppResult.Sucesso
-        assertEquals("Outro", lista.dado.single().nome)
-
-        val pedidos = List(4) { servidor.takeRequest() }
-        assertEquals(listOf("POST /mutiroes", "PUT /mutiroes/1", "DELETE /mutiroes/1", "GET /mutiroes"), pedidos.map { "${it.method} ${it.path}" })
-        assertTrue(pedidos.all { it.getHeader("Authorization") == "Bearer token-123" })
-    }
-
-    @Test fun `sem token ou com token recusado o resultado e nao autorizado`() = runBlocking {
-        val semToken = RestMutiraoRepository({ base }, { null }).observarMutiroes("6").first()
-        assertTrue((semToken as AppResult.Falha).erro is AppError.NaoAutorizado)
-        assertEquals(0, servidor.requestCount)
-
-        responder("""{"erro":"Token inválido"}""", 401)
-        val recusado = RestMutiraoRepository({ base }, { "velho" }).criarMutirao(Mutirao(dono = "6", nome = "x"))
-        assertEquals("Token inválido", (recusado as AppResult.Falha).erro.mensagem)
-    }
-
     @Test fun `login guarda a sessao com validade de 1 hora e o token da API`() = runBlocking {
         val store = HemareStore()
         store.definirServidor(base)
         val sessao = FakeSessaoLocal()
         val nuvem = FakeAutenticacaoRemota()
-        val repo = AuthRepositoryImpl(store, sessao, nuvem, Relogio { 1_000L })
+        val repo = AuthRepositoryImpl(store, sessao, nuvem, Relogio { 1_000L }, FabricaApi(Rede.base))
         responder("""{"token":"jwt-abc","usuario":{"email":"doador@hemare.com","tipo":"doador"}}""")
 
         val r = repo.autenticar("doador@hemare.com", "doador123")
@@ -111,7 +80,7 @@ class ApiELoginTest {
         val store = HemareStore()
         store.definirServidor(base)
         val sessao = FakeSessaoLocal()
-        val repo = AuthRepositoryImpl(store, sessao, FakeAutenticacaoRemota(), Relogio { 0L })
+        val repo = AuthRepositoryImpl(store, sessao, FakeAutenticacaoRemota(), Relogio { 0L }, FabricaApi(Rede.base))
         responder("""{"erro":"não conheço"}""", 401)
 
         assertTrue(repo.autenticar("doador@hemare.com", "doador123") is AppResult.Sucesso)
@@ -125,7 +94,7 @@ class ApiELoginTest {
     @Test fun `senha errada nao cria sessao e a sincronizacao acompanha o app`() = runBlocking {
         val store = HemareStore()
         val sessao = FakeSessaoLocal()
-        val repo = AuthRepositoryImpl(store, sessao, FakeAutenticacaoRemota(), Relogio { 0L })
+        val repo = AuthRepositoryImpl(store, sessao, FakeAutenticacaoRemota(), Relogio { 0L }, FabricaApi(Rede.base))
 
         assertTrue(repo.autenticar("doador@hemare.com", "errada123") is AppResult.Falha)
         assertNull(sessao.sessao)

@@ -31,6 +31,11 @@ private fun problema(c: Convidado): String? = when {
 private fun Mutirao.limpo() = copy(nome = nome.trim(), descricao = descricao.trim())
 private fun Convidado.limpo() = copy(nome = nome.trim(), observacao = observacao.trim())
 
+class SincronizarMutiroesUseCase @Inject constructor(private val repositorio: MutiraoRepository) {
+    suspend operator fun invoke(dono: String, mutiraoId: String? = null): AppResult<Unit> =
+        if (dono.isBlank()) invalido("Usuário não identificado.") else repositorio.sincronizar(dono, mutiraoId)
+}
+
 class ObservarMutiroesUseCase @Inject constructor(private val repositorio: MutiraoRepository) {
     operator fun invoke(dono: String) = repositorio.observarMutiroes(dono)
 }

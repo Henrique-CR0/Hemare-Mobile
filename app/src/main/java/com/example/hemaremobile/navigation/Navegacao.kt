@@ -217,7 +217,7 @@ private fun AppDoPapel(
             ) {
                 val destino = it.arguments?.getString("destino")
                 CadastroScreen(
-                    auth, destino, it.arguments?.getString("ref"),
+                    auth::cadastrar, it.arguments?.getString("ref"),
                     // depois de criar a conta, vai para o login; ao entrar, segue para completar o perfil
                     aoCriada = { ir(Rotas.login(Rotas.destinoSeguro(destino, Rotas.COMPLETAR_PERFIL))) },
                     aoLogin = { ir(Rotas.login(destino)) }

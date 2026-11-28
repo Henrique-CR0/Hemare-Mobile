@@ -46,7 +46,7 @@ object Rede {
         cadeia.proceed(pedido)
     }
 
-    private val base: OkHttpClient by lazy {
+    val base: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
             .readTimeout(12, TimeUnit.SECONDS)
@@ -55,29 +55,34 @@ object Rede {
     }
 
     /** Os clientes derivam de um só, então reaproveitam as conexões abertas. */
-    fun cliente(token: String?): OkHttpClient = base.newBuilder()
+    fun cliente(token: String?, origem: OkHttpClient = base): OkHttpClient = origem.newBuilder()
         .addInterceptor(autenticacao(token))
         .addInterceptor(log())
         .build()
 
-    fun servico(endereco: String, token: String?): HemareApiService = Retrofit.Builder()
+    fun servico(endereco: String, token: String?, origem: OkHttpClient = base): HemareApiService = Retrofit.Builder()
         .baseUrl(endereco.trimEnd('/') + "/")
-        .client(cliente(token))
+        .client(cliente(token, origem))
         .addConverterFactory(GsonConverterFactory.create())
         .build()
         .create(HemareApiService::class.java)
+}
+
+/** Cria o cliente da API para um endereço, reaproveitando o OkHttp do app (fornecido pelo Hilt). */
+class FabricaApi(private val cliente: OkHttpClient) {
+    fun api(endereco: String, token: String? = null) = ApiHemare(endereco, token, cliente)
 }
 
 /**
  * Cliente da API do backend do Hemare. Traduz as falhas (inclusive `{ "erro": "..." }`) para a frase que a pessoa lê
  * e entrega ao app os tipos do domínio, nunca os DTOs.
  */
-class ApiHemare(base: String, private val token: String? = null) {
+class ApiHemare(base: String, private val token: String? = null, private val cliente: OkHttpClient = Rede.base) {
     private val base = normalizarBase(base)
 
     suspend fun <T> chamar(bloco: suspend HemareApiService.() -> T): T = withContext(Dispatchers.IO) {
         try {
-            Rede.servico(base, token).bloco()
+            Rede.servico(base, token, cliente).bloco()
         } catch (e: HttpException) {
             throw ErroApi(e.code(), mensagemDeErro(e.code(), e.response()?.errorBody()?.string().orEmpty()))
         } catch (e: IOException) {

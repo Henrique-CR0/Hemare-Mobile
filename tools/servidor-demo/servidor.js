@@ -1,9 +1,12 @@
 // Servidor de DEMONSTRAÇÃO do Hemare Mobile.
 // NÃO é o backend do site: só devolve, no mesmo formato do docs/API.md, as rotas públicas que o app usa
 // (/saude, /locais, /hospital/estoque-publico, /noticias/feed, /auth/login) e um CRUD de mutirões protegido
-// por token (GET, POST, PUT e DELETE), guardado só em memória. Serve para mostrar a integração
+// por token (GET, POST, PUT e DELETE), guardado em dados-demo.json (apague o arquivo para recomeçar). Serve para mostrar a integração
 // do app com uma API HTTP/JSON sem precisar de PostgreSQL. Sem dependências: node servidor.js [porta]
 const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const ARQUIVO = path.join(__dirname, 'dados-demo.json');
 
 const PORTA = Number(process.argv[2] || process.env.PORT || 3000);
 const agora = Date.now();
@@ -38,10 +41,17 @@ const CONTAS = {
     'demo@hemare.com': { senha: 'demo12345', nome: 'Conta de Demonstração', tipo: 'doador' },
     'doador@hemare.com': { senha: 'doador123', nome: 'Maria (demonstração)', tipo: 'doador' }
 };
-const TOKENS = new Map(); // token -> e-mail
-const mutiroes = [];      // { id, dono, nome, descricao, criadoEm }
-const convidados = [];    // { id, dono, mutiraoId, nome, observacao, doou, criadoEm }
-let proximoId = 1;
+let salvos = {};
+try { salvos = JSON.parse(fs.readFileSync(ARQUIVO, 'utf8')); } catch (e) { /* primeira execução */ }
+const TOKENS = new Map(salvos.tokens || []);        // token -> e-mail
+const mutiroes = salvos.mutiroes || [];             // { id, dono, nome, descricao, criadoEm }
+const convidados = salvos.convidados || [];         // { id, dono, mutiraoId, nome, observacao, doou, criadoEm }
+let proximoId = salvos.proximoId || 1;
+
+/** Grava tudo para o servidor poder ser reiniciado sem perder os mutirões. */
+function guardar() {
+    fs.writeFileSync(ARQUIVO, JSON.stringify({ tokens: [...TOKENS], mutiroes, convidados, proximoId }));
+}
 
 function lerCorpo(req, pronto) {
     let corpo = '';
@@ -73,8 +83,14 @@ function crudDeMutiroes(req, res, rota) {
     } else if (lista && req.method === 'POST') {
         lerCorpo(req, (d) => {
             if (!String(d.nome || '').trim()) return json(res, 400, { erro: 'Informe o nome do mutirão.' });
-            const novo = { id: String(proximoId++), dono, nome: d.nome, descricao: d.descricao || '', criadoEm: Date.now() };
-            mutiroes.push(novo);
+            // o aparelho cria o id (funciona sem conexão); repetir o envio não duplica
+            const id = String(d.id || proximoId++);
+            const existente = mutiroes.find((m) => m.id === id);
+            if (existente && existente.dono !== dono) return json(res, 409, { erro: 'Identificador já usado.' });
+            const novo = existente || { id, dono, criadoEm: d.criadoEm || Date.now() };
+            Object.assign(novo, { nome: d.nome, descricao: d.descricao || '' });
+            if (!existente) mutiroes.push(novo);
+            guardar();
             json(res, 201, publico(novo));
         });
     } else if (um && req.method === 'PUT') {
@@ -82,6 +98,7 @@ function crudDeMutiroes(req, res, rota) {
             const m = meu(mutiroes, um[1]);
             if (!m) return naoAchou();
             Object.assign(m, { nome: d.nome, descricao: d.descricao || '' });
+            guardar();
             json(res, 200, publico(m));
         });
     } else if (um && req.method === 'DELETE') {
@@ -89,17 +106,20 @@ function crudDeMutiroes(req, res, rota) {
         if (!m) { naoAchou(); return true; }
         mutiroes.splice(mutiroes.indexOf(m), 1);
         for (let i = convidados.length - 1; i >= 0; i--) if (convidados[i].mutiraoId === m.id) convidados.splice(i, 1);
+        guardar();
         json(res, 200, {});
     } else if (doMutirao && req.method === 'GET') {
         json(res, 200, convidados.filter((c) => c.dono === dono && c.mutiraoId === doMutirao[1]).reverse().map(publico));
     } else if (doMutirao && req.method === 'POST') {
         lerCorpo(req, (d) => {
             if (!meu(mutiroes, doMutirao[1])) return naoAchou();
-            const novo = {
-                id: String(proximoId++), dono, mutiraoId: doMutirao[1], nome: d.nome,
-                observacao: d.observacao || '', doou: !!d.doou, criadoEm: Date.now()
-            };
-            convidados.push(novo);
+            const id = String(d.id || proximoId++);
+            const existente = convidados.find((c) => c.id === id);
+            if (existente && existente.dono !== dono) return json(res, 409, { erro: 'Identificador já usado.' });
+            const novo = existente || { id, dono, mutiraoId: doMutirao[1], criadoEm: d.criadoEm || Date.now() };
+            Object.assign(novo, { nome: d.nome, observacao: d.observacao || '', doou: !!d.doou });
+            if (!existente) convidados.push(novo);
+            guardar();
             json(res, 201, publico(novo));
         });
     } else if (convidado && req.method === 'PUT') {
@@ -107,12 +127,14 @@ function crudDeMutiroes(req, res, rota) {
             const c = meu(convidados, convidado[1]);
             if (!c) return naoAchou();
             Object.assign(c, { nome: d.nome, observacao: d.observacao || '', doou: !!d.doou });
+            guardar();
             json(res, 200, publico(c));
         });
     } else if (convidado && req.method === 'DELETE') {
         const c = meu(convidados, convidado[1]);
         if (!c) { naoAchou(); return true; }
         convidados.splice(convidados.indexOf(c), 1);
+        guardar();
         json(res, 200, {});
     } else {
         json(res, 405, { erro: 'Método não permitido nesta rota.' });
@@ -147,6 +169,7 @@ const servidor = http.createServer((req, res) => {
             if (!conta || conta.senha !== dados.senha) return json(res, 401, { erro: 'E-mail ou senha incorretos.' });
             const token = require('crypto').randomBytes(24).toString('hex');
             TOKENS.set(token, dados.email);
+            guardar();
             json(res, 200, {
                 mensagem: 'Login realizado!', token, expiraEm: h(-1),
                 usuario: { id: 1, nome: conta.nome, email: dados.email, tipo: conta.tipo }

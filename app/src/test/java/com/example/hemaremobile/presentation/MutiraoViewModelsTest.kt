@@ -10,6 +10,8 @@ import com.example.hemaremobile.domain.usecase.ExcluirConvidadoUseCase
 import com.example.hemaremobile.domain.usecase.ExcluirMutiraoUseCase
 import com.example.hemaremobile.domain.usecase.ObservarConvidadosUseCase
 import com.example.hemaremobile.domain.usecase.ObservarMutiroesUseCase
+import com.example.hemaremobile.domain.usecase.SincronizarMutiroesUseCase
+import com.example.hemaremobile.core.AppError
 import com.example.hemaremobile.fakes.FakeAuthRepository
 import com.example.hemaremobile.fakes.FakeMutiraoRepository
 import com.example.hemaremobile.presentation.mutirao.ARGUMENTO_MUTIRAO
@@ -39,12 +41,13 @@ class MutiraoViewModelsTest {
 
     private fun mutiroes() = MutiroesViewModel(
         ObservarMutiroesUseCase(repo), CriarMutiraoUseCase(repo), AtualizarMutiraoUseCase(repo),
-        ExcluirMutiraoUseCase(repo), auth, repo
+        ExcluirMutiraoUseCase(repo), SincronizarMutiroesUseCase(repo), auth, repo
     )
 
     private fun convidados(mutiraoId: String) = ConvidadosViewModel(
         SavedStateHandle(mapOf(ARGUMENTO_MUTIRAO to mutiraoId)), ObservarMutiroesUseCase(repo), ObservarConvidadosUseCase(repo),
-        CriarConvidadoUseCase(repo), AtualizarConvidadoUseCase(repo), ExcluirConvidadoUseCase(repo), auth
+        CriarConvidadoUseCase(repo), AtualizarConvidadoUseCase(repo), ExcluirConvidadoUseCase(repo),
+        SincronizarMutiroesUseCase(repo), auth, repo
     )
 
     @Test fun `a lista mostra so os mutiroes de quem esta logado`() = runTest {
@@ -81,6 +84,18 @@ class MutiraoViewModelsTest {
         vm.salvar()
         assertEquals("Sem conexão.", vm.estado.value.erro)
         assertEquals("Turma", vm.estado.value.nome) // o que foi digitado não se perde
+    }
+
+    @Test fun `sincroniza ao abrir e depois de salvar, e a falha vira aviso sem desfazer o que foi salvo`() = runTest {
+        val vm = mutiroes()
+        assertEquals(1, repo.sincronizacoes)
+        repo.falhaAoSincronizar = AppError.Rede("Sem conexão com o servidor.")
+        vm.mudarNome("Turma")
+        vm.salvar()
+        assertEquals(2, repo.sincronizacoes)
+        assertEquals("Sem conexão com o servidor.", vm.estado.value.aviso)
+        assertEquals("Mutirão criado.", vm.estado.value.mensagem)
+        assertEquals(1, vm.estado.value.mutiroes.size)
     }
 
     @Test fun `detalhe adiciona convidado, marca como doou e remove`() = runTest {

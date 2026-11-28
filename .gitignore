@@ -18,6 +18,9 @@ local.properties
 # Cópia do banco puxada do emulador (só para apresentação)
 /hemare-banco.db
 
+# Dados gravados pelo servidor de demonstração
+tools/servidor-demo/dados-demo.json
+
 # Configuração do seu projeto Firebase (cada pessoa baixa a sua no console)
 app/google-services.json
 

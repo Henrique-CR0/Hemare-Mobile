@@ -51,6 +51,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // o teste de migração do Room lê os esquemas exportados
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
     testOptions {
         unitTests.all { teste ->
             // Mostra cada teste no terminal (✔ passou / ✘ falhou) e o total no fim, para a execução ficar visível.
@@ -75,6 +77,11 @@ android {
 }
 
 dependencies {
+    // o teste de migração do Room precisa desta versão (a mesma tem de valer no app e nos testes)
+    constraints {
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.8.1")
+        implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -112,6 +119,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.kotlinx.coroutines.test)
+    androidTestImplementation(libs.androidx.room.testing)
+    androidTestImplementation(libs.androidx.test.rules)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

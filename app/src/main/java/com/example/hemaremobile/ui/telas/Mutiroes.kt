@@ -68,6 +68,10 @@ fun MutiroesConteudo(estado: MutiroesUiState, acoes: AcoesMutiroes) {
             Paragrafo("Organize um grupo para doar junto e acompanhe quem já doou.", suave = true)
             Espaco(4)
             Dica("Dados guardados em: ${estado.origem}")
+            if (estado.aviso.isNotBlank()) {
+                Espaco(8)
+                Aviso("📡 ${estado.aviso}")
+            }
         }
         bloco {
             Cartao {
@@ -94,6 +98,7 @@ fun MutiroesConteudo(estado: MutiroesUiState, acoes: AcoesMutiroes) {
                 bloco {
                     Cartao {
                         Titulo("🩸 ${m.nome}")
+                        if (estado.sincroniza && m.pendente) Dica("⏳ Aguardando envio ao servidor")
                         if (m.descricao.isNotBlank()) {
                             Espaco(4)
                             Paragrafo(m.descricao, suave = true)
@@ -136,6 +141,10 @@ fun MutiraoDetalheConteudo(estado: ConvidadosUiState, acoes: AcoesConvidados) {
                 style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
             )
+            if (estado.aviso.isNotBlank()) {
+                Espaco(8)
+                Aviso("📡 ${estado.aviso}")
+            }
         }
         bloco {
             Cartao {
@@ -163,6 +172,7 @@ fun MutiraoDetalheConteudo(estado: ConvidadosUiState, acoes: AcoesConvidados) {
                     Cartao {
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Titulo(c.nome)
+                            if (estado.sincroniza && c.pendente) Dica("⏳ Aguardando envio ao servidor")
                             if (c.observacao.isNotBlank()) Paragrafo(c.observacao, suave = true)
                             CaixaMarcar("Já doou", c.doou, { acoes.alternarDoou(c) })
                         }

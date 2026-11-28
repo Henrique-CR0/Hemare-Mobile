@@ -23,10 +23,16 @@ interface AuthRepository {
     suspend fun encerrar()
 }
 
-/** Contrato dos mutirões e convidados. Há três implementações: Room, API REST e Firestore. */
+/** Contrato dos mutirões e convidados: Room (com sincronização pela API) ou Firestore. */
 interface MutiraoRepository {
     /** De onde os dados estão vindo, para mostrar na tela. */
     fun origem(): String
+
+    /** Há um servidor para onde enviar as alterações? */
+    fun sincroniza(): Boolean
+
+    /** Envia o que está pendente e traz o que há no servidor. Falhar não perde nada do que foi salvo. */
+    suspend fun sincronizar(dono: String, mutiraoId: String? = null): AppResult<Unit>
 
     fun observarMutiroes(dono: String): Flow<AppResult<List<Mutirao>>>
     suspend fun criarMutirao(mutirao: Mutirao): AppResult<Unit>

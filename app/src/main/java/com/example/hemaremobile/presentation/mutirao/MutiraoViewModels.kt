@@ -16,6 +16,7 @@ import com.example.hemaremobile.domain.usecase.ExcluirConvidadoUseCase
 import com.example.hemaremobile.domain.usecase.ExcluirMutiraoUseCase
 import com.example.hemaremobile.domain.usecase.ObservarConvidadosUseCase
 import com.example.hemaremobile.domain.usecase.ObservarMutiroesUseCase
+import com.example.hemaremobile.domain.usecase.SincronizarMutiroesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,7 +37,11 @@ data class MutiroesUiState(
     val editando: Mutirao? = null,
     val erro: String = "",
     val mensagem: String = "",
-    val origem: String = ""
+    val origem: String = "",
+    /** Há servidor: as telas mostram o que ainda não foi enviado. */
+    val sincroniza: Boolean = false,
+    /** Aviso da última sincronização (sem conexão, por exemplo). */
+    val aviso: String = ""
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,10 +51,11 @@ class MutiroesViewModel @Inject constructor(
     private val criar: CriarMutiraoUseCase,
     private val atualizar: AtualizarMutiraoUseCase,
     private val excluirMutirao: ExcluirMutiraoUseCase,
+    private val sincronizar: SincronizarMutiroesUseCase,
     private val autenticacao: AuthRepository,
     private val repositorio: MutiraoRepository
 ) : ViewModel() {
-    private val _estado = MutableStateFlow(MutiroesUiState(origem = repositorio.origem()))
+    private val _estado = MutableStateFlow(MutiroesUiState(origem = repositorio.origem(), sincroniza = repositorio.sincroniza()))
     val estado: StateFlow<MutiroesUiState> = _estado.asStateFlow()
     private var dono = ""
 
@@ -58,7 +64,7 @@ class MutiroesViewModel @Inject constructor(
             autenticacao.usuarioAtualId
                 .flatMapLatest { id ->
                     dono = id?.toString().orEmpty()
-                    if (id == null) emptyFlow() else observar(dono)
+                    if (id == null) emptyFlow() else { atualizarDoServidor(); observar(dono) }
                 }
                 .collectLatest { resultado ->
                     _estado.update {
@@ -68,6 +74,15 @@ class MutiroesViewModel @Inject constructor(
                         }
                     }
                 }
+        }
+    }
+
+    /** Não bloqueia a tela: o que já está no aparelho aparece enquanto o servidor responde. */
+    fun atualizarDoServidor() {
+        if (dono.isBlank()) return
+        viewModelScope.launch {
+            val r = sincronizar(dono)
+            _estado.update { it.copy(aviso = (r as? AppResult.Falha)?.erro?.mensagem.orEmpty()) }
         }
     }
 
@@ -94,6 +109,7 @@ class MutiroesViewModel @Inject constructor(
                     is AppResult.Falha -> it.copy(erro = r.erro.mensagem, mensagem = "")
                 }
             }
+            if (r is AppResult.Sucesso) atualizarDoServidor()
         }
     }
 
@@ -109,6 +125,7 @@ class MutiroesViewModel @Inject constructor(
                     is AppResult.Falha -> it.copy(erro = r.erro.mensagem, mensagem = "")
                 }
             }
+            if (r is AppResult.Sucesso) atualizarDoServidor()
         }
     }
 }
@@ -121,7 +138,9 @@ data class ConvidadosUiState(
     val observacao: String = "",
     val editando: Convidado? = null,
     val erro: String = "",
-    val mensagem: String = ""
+    val mensagem: String = "",
+    val sincroniza: Boolean = false,
+    val aviso: String = ""
 ) {
     val quantosDoaram: Int get() = convidados.count { it.doou }
 }
@@ -137,10 +156,12 @@ class ConvidadosViewModel @Inject constructor(
     private val criar: CriarConvidadoUseCase,
     private val atualizar: AtualizarConvidadoUseCase,
     private val excluirConvidado: ExcluirConvidadoUseCase,
-    private val autenticacao: AuthRepository
+    private val sincronizar: SincronizarMutiroesUseCase,
+    private val autenticacao: AuthRepository,
+    repositorio: MutiraoRepository
 ) : ViewModel() {
     private val mutiraoId: String = argumentos.get<String>(ARGUMENTO_MUTIRAO).orEmpty()
-    private val _estado = MutableStateFlow(ConvidadosUiState())
+    private val _estado = MutableStateFlow(ConvidadosUiState(sincroniza = repositorio.sincroniza()))
     val estado: StateFlow<ConvidadosUiState> = _estado.asStateFlow()
     private var dono = ""
 
@@ -157,7 +178,9 @@ class ConvidadosViewModel @Inject constructor(
         }
         viewModelScope.launch {
             autenticacao.usuarioAtualId
-                .flatMapLatest { id -> if (id == null) emptyFlow() else observar(id.toString(), mutiraoId) }
+                .flatMapLatest { id ->
+                    if (id == null) emptyFlow() else { atualizarDoServidor(id.toString()); observar(id.toString(), mutiraoId) }
+                }
                 .collectLatest { r ->
                     _estado.update {
                         when (r) {
@@ -177,6 +200,14 @@ class ConvidadosViewModel @Inject constructor(
 
     fun cancelarEdicao() = _estado.update { it.copy(editando = null, nome = "", observacao = "", erro = "") }
 
+    private fun atualizarDoServidor(de: String = dono) {
+        if (de.isBlank()) return
+        viewModelScope.launch {
+            val r = sincronizar(de, mutiraoId)
+            _estado.update { it.copy(aviso = (r as? AppResult.Falha)?.erro?.mensagem.orEmpty()) }
+        }
+    }
+
     private fun aplicar(r: AppResult<Unit>, sucesso: ConvidadosUiState.() -> ConvidadosUiState) {
         _estado.update {
             when (r) {
@@ -184,6 +215,7 @@ class ConvidadosViewModel @Inject constructor(
                 is AppResult.Falha -> it.copy(erro = r.erro.mensagem, mensagem = "")
             }
         }
+        if (r is AppResult.Sucesso) atualizarDoServidor()
     }
 
     fun salvar() {

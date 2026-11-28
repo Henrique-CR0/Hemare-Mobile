@@ -26,6 +26,8 @@ class FirestoreMutiraoRepository @Inject constructor(private val autenticacao: A
     private val convidados get() = banco.collection("convidados")
 
     override fun origem() = "Nuvem (Cloud Firestore)"
+    override fun sincroniza() = false // o próprio Firestore guarda em cache e sincroniza
+    override suspend fun sincronizar(dono: String, mutiraoId: String?): AppResult<Unit> = AppResult.Sucesso(Unit)
 
     private fun semLogin() = AppResult.Falha(AppError.NaoAutorizado("Entre de novo para sincronizar com a nuvem."))
 

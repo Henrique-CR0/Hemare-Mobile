@@ -16,7 +16,9 @@ data class Mutirao(
     val dono: String = "",
     val nome: String = "",
     val descricao: String = "",
-    val criadoEm: Long = 0L
+    val criadoEm: Long = 0L,
+    /** Ainda não enviado ao servidor. */
+    val pendente: Boolean = false
 )
 
 /** Convidado de um mutirão (registro "detalhe"). */
@@ -27,5 +29,6 @@ data class Convidado(
     val nome: String = "",
     val observacao: String = "",
     val doou: Boolean = false,
-    val criadoEm: Long = 0L
+    val criadoEm: Long = 0L,
+    val pendente: Boolean = false
 )

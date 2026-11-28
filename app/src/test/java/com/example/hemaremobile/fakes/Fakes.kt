@@ -30,6 +30,14 @@ class FakeMutiraoRepository : MutiraoRepository {
     }
 
     override fun origem() = "memória"
+    var temServidor = false
+    var falhaAoSincronizar: AppError? = null
+    var sincronizacoes = 0
+    override fun sincroniza() = temServidor
+    override suspend fun sincronizar(dono: String, mutiraoId: String?): AppResult<Unit> {
+        sincronizacoes++
+        return falhaAoSincronizar?.let { AppResult.Falha(it) } ?: AppResult.Sucesso(Unit)
+    }
 
     override fun observarMutiroes(dono: String) =
         mutiroes.map<List<Mutirao>, AppResult<List<Mutirao>>> { l -> AppResult.Sucesso(l.filter { it.dono == dono }) }

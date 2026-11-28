@@ -4,7 +4,7 @@ import com.example.hemaremobile.core.AppError
 import com.example.hemaremobile.core.AppResult
 import com.example.hemaremobile.core.registrar
 import com.example.hemaremobile.data.HemareStore
-import com.example.hemaremobile.data.api.ApiHemare
+import com.example.hemaremobile.data.api.FabricaApi
 import com.example.hemaremobile.data.remote.AutenticacaoRemota
 import com.example.hemaremobile.data.session.SessaoLocal
 import com.example.hemaremobile.domain.model.SessaoUsuario
@@ -25,7 +25,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val store: HemareStore,
     private val sessaoLocal: SessaoLocal,
     private val firebase: AutenticacaoRemota,
-    private val relogio: Relogio
+    private val relogio: Relogio,
+    private val fabrica: FabricaApi
 ) : AuthRepository {
     private val trava = Mutex() // login e sincronização não podem gravar a sessão ao mesmo tempo
 
@@ -42,7 +43,7 @@ class AuthRepositoryImpl @Inject constructor(
         // O token é um extra: sem servidor (ou se ele recusar), o login do app continua valendo.
         val token = store.atual().servidor?.let { base ->
             try {
-                ApiHemare(base).login(usuario.email, senha).token
+                fabrica.api(base).login(usuario.email, senha).token
             } catch (e: IOException) {
                 registrar("login na API não foi possível: ${e.message}")
                 null
