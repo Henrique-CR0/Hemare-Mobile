@@ -19,6 +19,8 @@ fun SobreScreen() {
     )
     TelaLista("Sobre o Hemare") {
         bloco {
+            LogoHemare(altura = 80)
+            Espaco(8)
             Text(
                 "Sobre", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground

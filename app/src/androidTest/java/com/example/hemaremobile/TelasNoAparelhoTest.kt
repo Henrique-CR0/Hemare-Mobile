@@ -123,6 +123,7 @@ class TelasNoAparelhoTest {
     @Test
     fun manterConectadoVemMarcadoEAEscolhaFicaSalva() {
         abrirFormularioDeLogin()
+        regra.onNodeWithTag("logo-hemare").assertExists()
         val caixa = hasText("Manter conectado neste aparelho") and isToggleable()
         rolarAte(caixa)
         regra.onNode(caixa).assertIsOn()

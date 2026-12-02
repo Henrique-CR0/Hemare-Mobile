@@ -1,6 +1,10 @@
 package com.example.hemaremobile.ui.componentes
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
+import com.example.hemaremobile.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -127,6 +131,18 @@ fun Cartao(modifier: Modifier = Modifier, aoClicar: (() -> Unit)? = null, conteu
 @Composable
 fun Espaco(altura: Int = 12) {
     Spacer(modifier = Modifier.height(altura.dp))
+}
+
+/** Logotipo do Hemare (gota de sangue com um coração), centralizado. */
+@Composable
+fun LogoHemare(altura: Int = 64) {
+    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(R.drawable.logo_hemare),
+            contentDescription = "Logotipo do Hemare",
+            modifier = Modifier.height(altura.dp).testTag("logo-hemare"),
+        )
+    }
 }
 
 // ---------------------------------------------------------------- textos

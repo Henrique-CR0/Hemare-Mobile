@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <title>Hemare</title>
+  <rect width="400" height="400" rx="88" fill="#FFF1F3"/>
+  <!-- gota -->
+  <path fill="#C8102E" d="M200,56 C200,56 112,160 112,236 A88,88 0 0 0 288,236 C288,160 200,56 200,56 Z"/>
+  <!-- brilho -->
+  <path fill="#FFFFFF" fill-opacity="0.22" d="M156,206 C156,184 170,160 186,138 C176,168 176,190 180,214 C168,232 160,238 156,206 Z"/>
+  <!-- coração -->
+  <path fill="#FFFFFF" d="M200,300 L160,260 C142,242 142,214 162,205 C178,198 194,206 200,222 C206,206 222,198 238,205 C258,214 258,242 240,260 Z"/>
+</svg>

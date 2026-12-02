@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logotipo do Hemare usado nas telas (gota com coração). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="67dp"
+    android:viewportWidth="176"
+    android:viewportHeight="268">
+    <group android:translateX="-112" android:translateY="-56">
+        <path android:fillColor="#C8102E" android:pathData="M200,56 C200,56 112,160 112,236 A88,88 0 0 0 288,236 C288,160 200,56 200,56 Z" />
+        <path android:fillColor="#38FFFFFF" android:pathData="M156,206 C156,184 170,160 186,138 C176,168 176,190 180,214 C168,232 160,238 156,206 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M200,300 L160,260 C142,242 142,214 162,205 C178,198 194,206 200,222 C206,206 222,198 238,205 C258,214 258,242 240,260 Z" />
+    </group>
+</vector>

@@ -99,7 +99,7 @@ fun PortaoDeAcesso(
 fun ContaVisitanteScreen(aoEntrar: () -> Unit, aoCadastro: () -> Unit, aoCadastroHospital: () -> Unit) {
     TelaLista("Entrar") {
         bloco {
-            Text("🩸", fontSize = 44.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            LogoHemare()
             Text("Entre no Hemare", style = MaterialTheme.typography.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
             Espaco(4)
@@ -159,7 +159,7 @@ fun LoginConteudo(
         Mensagem(if (estadoAuth.erro.isNotBlank()) "❌ ${estadoAuth.erro}" else "")
     }) {
         bloco {
-            Text("🩸", fontSize = 44.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            LogoHemare()
             Paragrafo("Bem-vindo(a) de volta! Acesse sua conta.", suave = true, centro = true)
             if (estadoAuth.aviso.isNotBlank()) {
                 Espaco(8)
@@ -218,7 +218,7 @@ fun CadastroScreen(
         Mensagem(mensagem)
     }) {
         bloco {
-            Text("🩸", fontSize = 44.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            LogoHemare()
             Paragrafo("Junte-se ao Hemare e ajude a salvar vidas.", suave = true, centro = true)
             if (codigoConvite.isNotBlank()) {
                 Espaco(8)

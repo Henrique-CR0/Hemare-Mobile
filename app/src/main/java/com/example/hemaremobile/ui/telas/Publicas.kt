@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -93,7 +94,14 @@ fun InicioScreen(estado: Estado, navegar: (String) -> Unit) {
     ) {
         item {
             Column(modifier = Modifier.fillMaxWidth().background(HemareVermelho).statusBarsPadding().padding(24.dp)) {
-                Text("Hemare", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFF1F3)),
+                        contentAlignment = Alignment.Center
+                    ) { LogoHemare(altura = 30) }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text("Hemare", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
                 Spacer(modifier = Modifier.height(18.dp))
                 Surface(shape = RoundedCornerShape(20.dp), color = Color.White.copy(alpha = 0.18f)) {
                     Text("❤️ Doar sangue é doar vida", color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
