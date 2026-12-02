@@ -91,4 +91,15 @@ class RoomESessaoNoAparelhoTest {
         sessoes.limpar()
         assertNull(sessoes.ler())
     }
+
+    @Test fun sessaoLembradaEAEscolhaSobrevivemAoDataStore() = runBlocking {
+        val sessoes = SecureSessionDataStore(dados, CriptografiaKeystore("chave_de_teste"))
+        assertEquals(true, sessoes.escolhaManter()) // sem escolha anterior, vem marcado
+        sessoes.salvarEscolhaManter(false)
+        sessoes.salvar(SessaoUsuario(6, "doador@hemare.com", null, 99L, lembrar = true))
+        assertEquals(true, sessoes.ler()?.lembrar)
+        sessoes.limpar() // sair apaga a sessão, mas não a escolha
+        assertNull(sessoes.ler())
+        assertEquals(false, sessoes.escolhaManter())
+    }
 }

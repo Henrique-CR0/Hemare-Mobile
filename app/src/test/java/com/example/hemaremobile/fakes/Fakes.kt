@@ -73,9 +73,20 @@ class FakeAuthRepository(var salva: SessaoUsuario? = null, var contaExiste: Bool
     var encerramentos = 0
     var restaurada: SessaoUsuario? = null
 
-    override suspend fun autenticar(email: String, senha: String): AppResult<SessaoUsuario> {
+    var ultimoManter: Boolean? = null
+    var renovadas = 0
+    var escolha = true
+
+    override suspend fun escolhaManterConectado() = escolha
+
+    override suspend fun renovar(sessao: SessaoUsuario) {
+        renovadas++
+    }
+
+    override suspend fun autenticar(email: String, senha: String, manter: Boolean): AppResult<SessaoUsuario> {
         chamadasDeLogin++
-        val s = SessaoUsuario(1, email, null, Long.MAX_VALUE)
+        ultimoManter = manter
+        val s = SessaoUsuario(1, email, null, Long.MAX_VALUE, manter)
         salva = s
         usuarioAtualId.value = 1
         return AppResult.Sucesso(s)
@@ -109,6 +120,9 @@ class FakeSessaoLocal : SessaoLocal {
     override suspend fun ler() = sessao
     override suspend fun salvar(sessao: SessaoUsuario) { this.sessao = sessao }
     override suspend fun limpar() { sessao = null }
+    var escolha: Boolean? = null
+    override suspend fun escolhaManter() = escolha ?: true
+    override suspend fun salvarEscolhaManter(manter: Boolean) { escolha = manter }
 }
 
 class FakeAutenticacaoRemota : AutenticacaoRemota {

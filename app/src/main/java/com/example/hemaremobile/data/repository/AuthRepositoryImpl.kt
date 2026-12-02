@@ -32,10 +32,16 @@ class AuthRepositoryImpl @Inject constructor(
 
     override val usuarioAtualId: Flow<Int?> = store.estado.map { it.sessaoUsuarioId }.distinctUntilChanged()
 
-    private fun novaSessao(id: Int, email: String, token: String?) =
-        SessaoUsuario(id, email, token, relogio.agora() + SessaoUsuario.VALIDADE_MS)
+    private fun novaSessao(id: Int, email: String, token: String?, lembrar: Boolean) =
+        SessaoUsuario(id, email, token, relogio.agora() + SessaoUsuario.validade(lembrar), lembrar)
 
-    override suspend fun autenticar(email: String, senha: String): AppResult<SessaoUsuario> = trava.withLock {
+    override suspend fun escolhaManterConectado(): Boolean = sessaoLocal.escolhaManter()
+
+    override suspend fun renovar(sessao: SessaoUsuario) {
+        if (sessao.lembrar) sessaoLocal.salvar(sessao.copy(expiraEm = relogio.agora() + SessaoUsuario.VALIDADE_LEMBRADA_MS))
+    }
+
+    override suspend fun autenticar(email: String, senha: String, manter: Boolean): AppResult<SessaoUsuario> = trava.withLock {
         val resposta = store.entrar(email, senha)
         val usuario = store.atual().usuario
         if (!resposta.ok || usuario == null) return@withLock AppResult.Falha(AppError.Validacao(resposta.msg))
@@ -51,7 +57,8 @@ class AuthRepositoryImpl @Inject constructor(
         }
         firebase.entrarOuCriar(usuario.email, senha)
 
-        val sessao = novaSessao(usuario.id, usuario.email, token)
+        val sessao = novaSessao(usuario.id, usuario.email, token, manter)
+        sessaoLocal.salvarEscolhaManter(manter)
         sessaoLocal.salvar(sessao)
         AppResult.Sucesso(sessao)
     }
@@ -77,7 +84,7 @@ class AuthRepositoryImpl @Inject constructor(
         if (id == null) {
             if (salva != null) sessaoLocal.limpar()
         } else if (salva?.uid != id && usuario != null) {
-            sessaoLocal.salvar(novaSessao(id, usuario.email, null))
+            sessaoLocal.salvar(novaSessao(id, usuario.email, null, sessaoLocal.escolhaManter()))
         }
     }
 

@@ -25,7 +25,9 @@ data class AuthUiState(
     val carregando: Boolean = false,
     val erro: String = "",
     /** Aviso mostrado na tela de entrada, como "sua sessão expirou". */
-    val aviso: String = ""
+    val aviso: String = "",
+    /** Última escolha de "Manter conectado" (já vem marcada na primeira vez). */
+    val manterConectado: Boolean = true
 )
 
 private const val SESSAO_EXPIROU = "Sua sessão expirou. Entre de novo."
@@ -45,6 +47,8 @@ class AuthViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            val escolha = repositorio.escolhaManterConectado()
+            _estado.update { it.copy(manterConectado = escolha) }
             val resultado = autoLogin()
             registrar("auto-login: ${resultado.javaClass.simpleName}")
             _estado.update {
@@ -55,11 +59,11 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    fun entrar(email: String, senha: String, aoResultado: (Boolean) -> Unit) {
+    fun entrar(email: String, senha: String, manter: Boolean, aoResultado: (Boolean) -> Unit) {
         if (_estado.value.carregando) return
-        _estado.update { it.copy(carregando = true, erro = "", aviso = "") }
+        _estado.update { it.copy(carregando = true, erro = "", aviso = "", manterConectado = manter) }
         viewModelScope.launch {
-            val r = login(email, senha)
+            val r = login(email, senha, manter)
             _estado.update { it.copy(carregando = false, erro = (r as? AppResult.Falha)?.erro?.mensagem.orEmpty()) }
             aoResultado(r is AppResult.Sucesso)
         }

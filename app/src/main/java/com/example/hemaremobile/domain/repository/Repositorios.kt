@@ -11,7 +11,13 @@ interface AuthRepository {
     /** Id de quem está logado no app agora (null = visitante). */
     val usuarioAtualId: Flow<Int?>
 
-    suspend fun autenticar(email: String, senha: String): AppResult<SessaoUsuario>
+    suspend fun autenticar(email: String, senha: String, manter: Boolean = true): AppResult<SessaoUsuario>
+
+    /** O que a pessoa escolheu da última vez em "Manter conectado". */
+    suspend fun escolhaManterConectado(): Boolean
+
+    /** Prolonga uma sessão lembrada: cada abertura do app vale mais 30 dias. */
+    suspend fun renovar(sessao: SessaoUsuario)
     suspend fun cadastrarDoador(nome: String, email: String, senha: String, convite: String?): AppResult<Unit>
     suspend fun sessaoSalva(): SessaoUsuario?
 

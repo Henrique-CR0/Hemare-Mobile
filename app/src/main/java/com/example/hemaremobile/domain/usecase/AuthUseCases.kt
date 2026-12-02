@@ -14,9 +14,9 @@ fun interface Relogio {
 private fun invalido(mensagem: String) = AppResult.Falha(AppError.Validacao(mensagem))
 
 class LoginUseCase @Inject constructor(private val repositorio: AuthRepository) {
-    suspend operator fun invoke(email: String, senha: String): AppResult<SessaoUsuario> {
+    suspend operator fun invoke(email: String, senha: String, manter: Boolean = true): AppResult<SessaoUsuario> {
         if (email.isBlank() || senha.isEmpty()) return invalido("Informe e-mail e senha.")
-        return repositorio.autenticar(email.trim(), senha)
+        return repositorio.autenticar(email.trim(), senha, manter)
     }
 }
 
@@ -50,6 +50,8 @@ class AutoLoginUseCase @Inject constructor(private val repositorio: AuthReposito
             repositorio.encerrar()
             return ResultadoAutoLogin.SemSessao
         }
+        // quem pediu para ficar conectado ganha mais 30 dias a cada abertura; a sessão comum não é prolongada
+        if (sessao.lembrar) repositorio.renovar(sessao)
         return ResultadoAutoLogin.Ativa(sessao)
     }
 }

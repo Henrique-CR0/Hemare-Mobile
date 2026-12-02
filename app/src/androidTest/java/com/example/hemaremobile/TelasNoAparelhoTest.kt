@@ -4,6 +4,9 @@ import android.Manifest
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -115,6 +118,27 @@ class TelasNoAparelhoTest {
         regra.onNodeWithTag("botao-entrar").assertIsEnabled()
         regra.onNodeWithTag("botao-entrar").performClick()
         esperar("E-mail ou senha incorretos")
+    }
+
+    @Test
+    fun manterConectadoVemMarcadoEAEscolhaFicaSalva() {
+        abrirFormularioDeLogin()
+        val caixa = hasText("Manter conectado neste aparelho") and isToggleable()
+        rolarAte(caixa)
+        regra.onNode(caixa).assertIsOn()
+        regra.onNode(caixa).performClick()
+        regra.onNode(caixa).assertIsOff()
+        escrever("Email", "doador@hemare.com")
+        escrever("Senha", "doador123")
+        regra.onNodeWithTag("botao-entrar").performClick()
+        esperar("Minha área")
+        tocar("Configuração")
+        tocar("Sair")
+        esperar("Entrar")
+        abrirFormularioDeLogin()
+        rolarAte(caixa)
+        regra.onNode(caixa).assertIsOff() // lembrou a escolha de antes
+        regra.onNode(caixa).performClick() // devolve ao padrão para os outros testes
     }
 
     @Test

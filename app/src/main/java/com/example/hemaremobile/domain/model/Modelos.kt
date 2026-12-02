@@ -1,12 +1,21 @@
 package com.example.hemaremobile.domain.model
 
 /** Sessão do login: quem está dentro, o token da API (se houver) e até quando vale. */
-data class SessaoUsuario(val uid: Int, val email: String, val token: String?, val expiraEm: Long) {
+data class SessaoUsuario(
+    val uid: Int, val email: String, val token: String?, val expiraEm: Long,
+    /** A pessoa pediu para continuar conectada neste aparelho. */
+    val lembrar: Boolean = false
+) {
     fun expirada(agora: Long): Boolean = agora >= expiraEm
 
     companion object {
         /** A sessão vale 1 hora, mesmo com o app aberto (como na aula de login e auto-login). */
         const val VALIDADE_MS = 60 * 60 * 1000L
+
+        /** Com "Manter conectado", a sessão vale 30 dias e é renovada a cada vez que o app abre. */
+        const val VALIDADE_LEMBRADA_MS = 30 * 24 * 60 * 60 * 1000L
+
+        fun validade(lembrar: Boolean) = if (lembrar) VALIDADE_LEMBRADA_MS else VALIDADE_MS
     }
 }
 

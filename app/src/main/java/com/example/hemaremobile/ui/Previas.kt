@@ -47,7 +47,7 @@ private fun Tema(conteudo: @Composable () -> Unit) = HemareMobileTheme { conteud
 // ---------- entrada ----------
 @Preview @Composable internal fun PreviaContaVisitante() = Tema { ContaVisitanteScreen({}, {}, {}) }
 @Preview @Composable internal fun PreviaPortao() = Tema { PortaoDeAcesso(Portoes.GENERICO, {}, {}, {}, {}) }
-@Preview @Composable internal fun PreviaLogin() = Tema { LoginConteudo(AuthUiState(verificando = false), { _, _ -> }) }
+@Preview @Composable internal fun PreviaLogin() = Tema { LoginConteudo(AuthUiState(verificando = false), { _, _, _ -> }) }
 @Preview @Composable internal fun PreviaCadastro() = Tema { CadastroScreen({ _, _, _, _, _ -> }, null, {}, {}) }
 @Preview @Composable internal fun PreviaCadastroHospital() = Tema { CadastroHospitalScreen(loja(), {}, {}) }
 @Preview @Composable internal fun PreviaRecuperarSenha() = Tema { RecuperarSenhaScreen(loja()) {} }

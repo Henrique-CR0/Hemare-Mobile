@@ -7,7 +7,9 @@ import com.example.hemaremobile.data.api.FabricaApi
 import com.example.hemaremobile.data.api.Rede
 import com.example.hemaremobile.data.repository.AuthRepositoryImpl
 import com.example.hemaremobile.domain.model.SessaoUsuario
+import com.example.hemaremobile.domain.usecase.AutoLoginUseCase
 import com.example.hemaremobile.domain.usecase.Relogio
+import com.example.hemaremobile.domain.usecase.ResultadoAutoLogin
 import com.example.hemaremobile.fakes.FakeAutenticacaoRemota
 import com.example.hemaremobile.fakes.FakeSessaoLocal
 import kotlinx.coroutines.runBlocking
@@ -67,7 +69,7 @@ class ApiELoginTest {
         val repo = AuthRepositoryImpl(store, sessao, nuvem, Relogio { 1_000L }, FabricaApi(Rede.base))
         responder("""{"token":"jwt-abc","usuario":{"email":"doador@hemare.com","tipo":"doador"}}""")
 
-        val r = repo.autenticar("doador@hemare.com", "doador123")
+        val r = repo.autenticar("doador@hemare.com", "doador123", manter = false)
 
         assertTrue(r is AppResult.Sucesso)
         assertEquals("jwt-abc", sessao.sessao?.token)
@@ -89,6 +91,47 @@ class ApiELoginTest {
         repo.encerrar()
         assertNull(sessao.sessao)
         assertNull(store.atual().sessaoUsuarioId)
+    }
+
+    @Test fun `manter conectado vale 30 dias, renova a cada abertura e a escolha fica salva`() = runBlocking {
+        var hora = 1_000L
+        val sessao = FakeSessaoLocal()
+        val repo = AuthRepositoryImpl(HemareStore(), sessao, FakeAutenticacaoRemota(), Relogio { hora }, FabricaApi(Rede.base))
+        val autoLogin = AutoLoginUseCase(repo, Relogio { hora })
+
+        repo.autenticar("doador@hemare.com", "doador123", manter = true)
+        assertEquals(1_000L + SessaoUsuario.VALIDADE_LEMBRADA_MS, sessao.sessao?.expiraEm)
+        assertEquals(true, sessao.sessao?.lembrar)
+
+        // 2 horas depois (e 20 dias depois) o app ainda entra direto, e a validade anda para frente
+        hora = 1_000L + 2 * 60 * 60 * 1000L
+        assertTrue(autoLogin() is ResultadoAutoLogin.Ativa)
+        hora += 20L * 24 * 60 * 60 * 1000L
+        assertTrue(autoLogin() is ResultadoAutoLogin.Ativa)
+        assertEquals(hora + SessaoUsuario.VALIDADE_LEMBRADA_MS, sessao.sessao?.expiraEm)
+        // só depois de 30 dias sem abrir é que pede o login
+        hora += SessaoUsuario.VALIDADE_LEMBRADA_MS + 1
+        assertEquals(ResultadoAutoLogin.Expirada, autoLogin())
+
+        repo.autenticar("doador@hemare.com", "doador123", manter = true)
+        repo.encerrar()
+        assertEquals(true, repo.escolhaManterConectado()) // sair não apaga a escolha
+    }
+
+    @Test fun `sem manter conectado a sessao continua valendo 1 hora`() = runBlocking {
+        var hora = 0L
+        val sessao = FakeSessaoLocal()
+        val repo = AuthRepositoryImpl(HemareStore(), sessao, FakeAutenticacaoRemota(), Relogio { hora }, FabricaApi(Rede.base))
+        val autoLogin = AutoLoginUseCase(repo, Relogio { hora })
+
+        repo.autenticar("doador@hemare.com", "doador123", manter = false)
+        assertEquals(SessaoUsuario.VALIDADE_MS, sessao.sessao?.expiraEm)
+        assertEquals(false, repo.escolhaManterConectado())
+        hora = SessaoUsuario.VALIDADE_MS - 1
+        assertTrue(autoLogin() is ResultadoAutoLogin.Ativa)
+        assertEquals(SessaoUsuario.VALIDADE_MS, sessao.sessao?.expiraEm) // não renova
+        hora = SessaoUsuario.VALIDADE_MS
+        assertEquals(ResultadoAutoLogin.Expirada, autoLogin())
     }
 
     @Test fun `senha errada nao cria sessao e a sincronizacao acompanha o app`() = runBlocking {

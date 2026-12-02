@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -23,6 +24,10 @@ interface SessaoLocal {
     suspend fun ler(): SessaoUsuario?
     suspend fun salvar(sessao: SessaoUsuario)
     suspend fun limpar()
+
+    /** A última escolha em "Manter conectado". Fica salva mesmo depois de sair. Sem escolha, vale marcado. */
+    suspend fun escolhaManter(): Boolean
+    suspend fun salvarEscolhaManter(manter: Boolean)
 }
 
 /** O DataStore não criptografa sozinho: os dados sensíveis passam por aqui antes de serem gravados. */
@@ -69,6 +74,8 @@ class SecureSessionDataStore(private val dados: DataStore<Preferences>, private 
     private val email = stringPreferencesKey("email")
     private val token = stringPreferencesKey("token")
     private val expira = longPreferencesKey("expira_em")
+    private val lembrar = booleanPreferencesKey("lembrar")
+    private val manter = booleanPreferencesKey("manter_conectado")
 
     override suspend fun ler(): SessaoUsuario? {
         val p = dados.data.first()
@@ -76,7 +83,7 @@ class SecureSessionDataStore(private val dados: DataStore<Preferences>, private 
         return try {
             SessaoUsuario(
                 cripto.decifrar(id).toInt(), cripto.decifrar(p[email].orEmpty()),
-                p[token]?.let { cripto.decifrar(it) }, p[expira] ?: 0L
+                p[token]?.let { cripto.decifrar(it) }, p[expira] ?: 0L, p[lembrar] ?: false
             )
         } catch (e: Exception) {
             limpar() // chave trocada ou arquivo adulterado: melhor pedir o login de novo
@@ -91,10 +98,20 @@ class SecureSessionDataStore(private val dados: DataStore<Preferences>, private 
             val t = sessao.token
             if (t == null) p.remove(token) else p[token] = cripto.cifrar(t)
             p[expira] = sessao.expiraEm
+            p[lembrar] = sessao.lembrar
         }
     }
 
+    /** Apaga só a sessão: a escolha de "Manter conectado" continua salva. */
     override suspend fun limpar() {
-        dados.edit { it.clear() }
+        dados.edit { p ->
+            p.remove(uid); p.remove(email); p.remove(token); p.remove(expira); p.remove(lembrar)
+        }
+    }
+
+    override suspend fun escolhaManter(): Boolean = dados.data.first()[manter] ?: true
+
+    override suspend fun salvarEscolhaManter(manter: Boolean) {
+        dados.edit { it[this.manter] = manter }
     }
 }

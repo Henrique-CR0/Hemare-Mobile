@@ -127,9 +127,9 @@ fun LoginScreen(
 
     LoginConteudo(
         estadoAuth,
-        aoEntrar = { email, senha ->
+        aoEntrar = { email, senha, manter ->
             antesDeEntrar() // o destino precisa estar guardado antes de a navegação trocar de perfil
-            auth.entrar(email, senha) { ok -> if (!ok) aoFalhar() }
+            auth.entrar(email, senha, manter) { ok -> if (!ok) aoFalhar() }
         },
         aoCadastro = aoCadastro, aoCadastroHospital = aoCadastroHospital, aoRecuperar = aoRecuperar
     )
@@ -137,15 +137,17 @@ fun LoginScreen(
 
 @Composable
 fun LoginConteudo(
-    estadoAuth: AuthUiState, aoEntrar: (String, String) -> Unit,
+    estadoAuth: AuthUiState, aoEntrar: (String, String, Boolean) -> Unit,
     aoCadastro: () -> Unit = {}, aoCadastroHospital: () -> Unit = {}, aoRecuperar: () -> Unit = {}
 ) {
     var email by remember { mutableStateOf("") }
     var senha by remember { mutableStateOf("") }
+    // começa com a última escolha da pessoa, que fica salva no aparelho
+    var manter by remember(estadoAuth.manterConectado) { mutableStateOf(estadoAuth.manterConectado) }
     val preenchido = email.isNotBlank() && senha.isNotEmpty()
 
     fun tentar() {
-        if (preenchido && !estadoAuth.carregando) aoEntrar(email, senha)
+        if (preenchido && !estadoAuth.carregando) aoEntrar(email, senha, manter)
     }
 
     TelaLista("Entrar no Hemare", rodape = {
@@ -167,6 +169,9 @@ fun LoginConteudo(
             Campo(email, { email = it }, "Email", teclado = KeyboardType.Email)
             Espaco(8)
             Campo(senha, { senha = it }, "Senha", senha = true, aoConfirmar = { tentar() })
+            Espaco(4)
+            CaixaMarcar("Manter conectado neste aparelho", manter, { manter = it })
+            Dica("Você entra direto nas próximas vezes. Desmarque se o aparelho não for só seu.")
             BotaoTexto("Esqueceu a senha?", aoRecuperar, Modifier.fillMaxWidth())
             BotaoTexto("Não tem conta? Cadastre-se", aoCadastro, Modifier.fillMaxWidth())
             BotaoTexto("É um hospital ou hemocentro? Cadastre sua instituição", aoCadastroHospital, Modifier.fillMaxWidth())

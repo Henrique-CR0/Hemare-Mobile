@@ -42,6 +42,23 @@ class AuthUseCasesTest {
         assertEquals(6, repo.restaurada?.uid)
     }
 
+    @Test fun `o login repassa a escolha de manter conectado`() = runTest {
+        val repo = FakeAuthRepository()
+        LoginUseCase(repo)("a@a.com", "senha1234", manter = false)
+        assertEquals(false, repo.ultimoManter)
+        LoginUseCase(repo)("a@a.com", "senha1234")
+        assertEquals(true, repo.ultimoManter)
+    }
+
+    @Test fun `auto-login renova so a sessao de quem pediu para ficar conectado`() = runTest {
+        val lembrada = FakeAuthRepository(salva = sessao(expiraEm = 2_000_000L).copy(lembrar = true))
+        AutoLoginUseCase(lembrada, agora)()
+        assertEquals(1, lembrada.renovadas)
+        val comum = FakeAuthRepository(salva = sessao(expiraEm = 2_000_000L))
+        AutoLoginUseCase(comum, agora)()
+        assertEquals(0, comum.renovadas)
+    }
+
     @Test fun `auto-login com sessao vencida encerra e avisa`() = runTest {
         val repo = FakeAuthRepository(salva = sessao(expiraEm = 1_000_000L))
         assertEquals(ResultadoAutoLogin.Expirada, AutoLoginUseCase(repo, agora)())

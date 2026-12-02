@@ -64,6 +64,8 @@ A sincronização dos mutirões com o servidor só funciona com `doador@hemare.c
 
 - **Voltar aos dados originais:** nas configurações do aparelho, Apps → Hemare Mobile → Armazenamento → Limpar dados.
   Isso apaga contas criadas, agendamentos e mutirões.
-- **Sessão:** o login vale por 1 hora. Depois disso, o app pede para entrar de novo.
+- **Sessão:** na tela de login, a opção **Manter conectado neste aparelho** vem marcada. Com ela, o app entra direto nas próximas
+  aberturas por até 30 dias (a validade é renovada a cada abertura). Sem ela, o login vale por 1 hora. A escolha fica salva no
+  aparelho, e **Sair** encerra a sessão. Em celular de outra pessoa, desmarque a opção.
 - **Senha errada várias vezes:** o app faz esperar um pouco antes de aceitar nova tentativa.
 - **Nunca use senhas suas** nestas contas, e não cadastre dados pessoais reais durante os testes.

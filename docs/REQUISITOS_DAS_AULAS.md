@@ -56,6 +56,7 @@ Camadas em `app/src/main/java/com/example/hemaremobile/`: `presentation/` e `ui/
 | DataStore com a sessão, cifrada pelo Android Keystore | `data/session/SessaoLocal.kt` | ✅ teste no aparelho |
 | Auto-login ao abrir o app | `AutoLoginUseCase`, `AuthViewModel` | ✅ |
 | Sessão expira em 1 hora, mesmo com o app aberto | `SessaoUsuario.VALIDADE_MS` | ✅ com relógio de teste |
+| Opção "Manter conectado": entra direto por até 30 dias, com a escolha salva | `SessaoUsuario.VALIDADE_LEMBRADA_MS`, `AutoLoginUseCase`, `Entrada.kt` | ✅ testes com relógio e teste de tela |
 | Logout | `LogoutUseCase` | ✅ teste de tela |
 | Cadastro leva ao login | `navigation/Navegacao.kt` | ✅ teste de tela |
 | CRUD com validação no caso de uso | `domain/usecase/MutiraoUseCases.kt` | ✅ |
@@ -134,5 +135,5 @@ Para testar pela API: rode `node tools/servidor-demo/servidor.js`, informe `http
 .\gradlew.bat --no-configuration-cache :app:connectedDebugAndroidTest
 ```
 
-153 testes na JVM e 25 no emulador. O teste que envia ao servidor de demonstração é pulado se o servidor estiver
+157 testes na JVM e 27 no emulador. O teste que envia ao servidor de demonstração é pulado se o servidor estiver
 desligado. O segundo comando desinstala o app do emulador ao terminar.
